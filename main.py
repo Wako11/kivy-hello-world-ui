@@ -1,52 +1,97 @@
 from kivy.app import App
 from kivy.uix.boxlayout import BoxLayout
+from kivy.uix.scrollview import ScrollView
 from kivy.uix.label import Label
 from kivy.uix.textinput import TextInput
 from kivy.uix.button import Button
 
-class GreetingApp(App):
+
+class TodoApp(App):
     def build(self):
-        # 1. Create a vertical layout to stack widgets
+        # Main vetical container
+        root = BoxLayout(orientation="vertical", padding=20, spacing=15)
 
-        layout = BoxLayout(orientation="vertical", padding=20, spacing=15)
+        # App Header
 
-        # 2. Create a Label to display messages
-        self.greeting_label = Label(
-            text="What is your name?",
-            font_size=24
-        )
-        layout.add_widget(self.greeting_label)
-
-        # 3. Create a single-line TextInput for user typing
-        self.name_input = TextInput(
-            hint_text="Enter your name here",
-            multiline=False,
+        header = Label(
+            text="Kivy Task Manager",
+            font_size = 26,
+            bold=True,
             size_hint_y=None,
             height=45
         )
-        layout.add_widget(self.name_input)
+        root.add_widget(header)
 
-        # 4. Create a button and bind it to a function
-        greet_button = Button(
-            text='Say Hello',
-            size_hint_y=None,
-            height=50
+        # Input row (Horizontal BoxLayout)
+        input_row = BoxLayout(orientation="horizontal", spacing=10, size_hint_y=None, height=45)
+
+        self.task_input = TextInput(
+            hint_text ="Add a new task...",
+            multiline=False
         )
-        greet_button.bind(on_press=self.on_button_press)
-        layout.add_widget(greet_button)
+        self.task_input.bind(on_text_validate=self.add_task) # Allow pressing Enter
 
-        # 5. Return the root layout widget
-        return layout
+        add_btn = Button(
+            text="Add",
+            size_hint_x = None,
+            width=90,
+            background_color=(0.2, 0.6, 0.86, 1)
+        )
+        add_btn.bind(on_press=self.add_task)
+
+        input_row.add_widget(self.task_input)
+        input_row.add_widget(add_btn)
+        root.add_widget(input_row)
+
+        # Scrollable container for tasks
+        scroll = ScrollView()
+        self.task_list = BoxLayout(
+            orientation="vertical",
+            spacing=8,
+            size_hint_y=None
+        )
+        #Ensure the task list grows dyanamically so ScrollView knows when to scroll
+        self.task_list.bind(minimum_height=self.task_list.setter("height"))
+
+        scroll.add_widget(self.task_list)
+        root.add_widget(scroll)
+
+        return root
+
+    def add_task(self, instance):
+        task_text = self.task_input.text.strip()
+        if not task_text:
+            return
+        # Create a horizontal row for new task
+        task_row = BoxLayout(orientation="horizontal", size_hint_y=None, height=40, spacing=10)
+
+        task_label = Label(
+            text=task_text,
+            halign="left",
+            valign="middle"
+        )
+        task_label.bind(size=task_label.setter("text_size"))
+
+        delete_btn = Button(
+            text="Done",
+            size_hint_x=None,
+            width=75,
+            background_color=(0.85, 0.3, 0.3, 1)
+        )
+        # Pass the specific row to the delete method
+        delete_btn.bind(on_press= lambda btn: self.remove_task(task_row))
+
+        task_row.add_widget(task_label)
+        task_row.add_widget(delete_btn)
+        self.task_list.add_widget(task_row)
+
+        # Clear the input box
+
+        self.task_input.text= ""
+
+    def remove_task(self, task_row):
+        self.task_list.remove_widget(task_row)
 
 
-    def on_button_press(self, instance):
-        # Read text from the input box and update label
-        user_name = self.name_input.text.strip()
-        if user_name:
-            self.greeting_label.text = f"Hello, {user_name}!"
-        else:
-            self.greeting_label.text = "Please type a name first."
-
-
-if __name__ == "__main__":
-    GreetingApp().run()
+if __name__=="__main__":
+    TodoApp().run()
